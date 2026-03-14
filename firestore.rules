@@ -1,0 +1,89 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: analyses
+    // Document ID: auto-generated
+    // Fields:
+    //   - userId: string (required) - The ID of the user who created the analysis.
+    //   - title: string (required, max 100 chars) - The title of the analysis.
+    //   - transcript: string (required, max 50000 chars) - The transcribed text from the audio.
+    //   - graphData: string (required, max 500000 chars) - JSON stringified graph data containing nodes and edges.
+    //   - createdAt: timestamp (required) - When the analysis was created.
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    function uidUnchanged() {
+      return !('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('userId' in request.resource.data) || request.resource.data.userId == resource.data.userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidAnalysis() {
+      return hasOnlyAllowedFields(['userId', 'title', 'transcript', 'graphData', 'createdAt']) &&
+             validStringLength('userId', 1, 128) &&
+             validStringLength('title', 1, 500) &&
+             validStringLength('transcript', 0, 1048576) &&
+             validStringLength('graphData', 2, 1048576) &&
+             request.resource.data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+    match /analyses/{analysisId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && 
+                       isValidAnalysis() && 
+                       uidUnchanged() && 
+                       request.resource.data.userId == request.auth.uid;
+      allow update: if isDocOwner() && 
+                       isValidAnalysis() && 
+                       uidNotModified() && 
+                       areImmutableFieldsUnchanged(['userId', 'createdAt']);
+      allow delete: if isDocOwner();
+    }
+  }
+}

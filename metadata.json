@@ -1,0 +1,5 @@
+{
+  "name": "AJTBD Analyzer",
+  "description": "Automatically build Actionable Jobs To Be Done (AJTBD) framework graphs by Ivan Zamesin based on uploaded audio.",
+  "requestFramePermissions": ["microphone"]
+}

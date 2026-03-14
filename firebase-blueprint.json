@@ -1,0 +1,38 @@
+{
+  "entities": {
+    "Analysis": {
+      "title": "Analysis",
+      "description": "An AJTBD analysis based on an audio transcript.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The ID of the user who created the analysis."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the analysis."
+        },
+        "transcript": {
+          "type": "string",
+          "description": "The transcribed text from the audio."
+        },
+        "graphData": {
+          "type": "string",
+          "description": "JSON stringified graph data containing nodes and edges."
+        },
+        "createdAt": {
+          "type": "timestamp",
+          "description": "When the analysis was created."
+        }
+      },
+      "required": ["userId", "title", "transcript", "graphData", "createdAt"]
+    }
+  },
+  "firestore": {
+    "analyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/Analysis" },
+      "description": "Stores AJTBD analyses."
+    }
+  }
+}
